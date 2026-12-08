@@ -25,6 +25,12 @@ void Error_Handler(void);
 #define TCK_GPIO_Port GPIOA
 #define SWO_Pin GPIO_PIN_3
 #define SWO_GPIO_Port GPIOB
+#define SEG_SDI_Pin GPIO_PIN_7
+#define SEG_SDI_GPIO_Port GPIOA
+#define SEG_SFT_Pin GPIO_PIN_6
+#define SEG_SFT_GPIO_Port GPIOA
+#define SEG_LAT_Pin GPIO_PIN_5
+#define SEG_LAT_GPIO_Port GPIOA
 
 #ifdef __cplusplus
 }
