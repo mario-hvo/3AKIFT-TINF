@@ -2,6 +2,7 @@
 #include "math.h"
 #include "stdio.h"
 #include "TP.hpp"
+#include "7Seg.h"
 
 ADC_HandleTypeDef hadc1;
 UART_HandleTypeDef huart2;
@@ -77,6 +78,10 @@ int main(void)
 
       // Send raw ADC value and voltage in V via UART (compatible with Serial Studio / Python)
       printf("%u,%u\n", adc_raw, static_cast<int>(filter.y));
+
+      // Alpha auf der 7-Segment-Anzeige ausgeben (Format 0.xxx)
+      DisplayFloat(filter_coeff);
+
       HAL_Delay(5);
   }
 }
@@ -197,11 +202,16 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(D1_GPIO_Port, &GPIO_InitStruct);
 
-  GPIO_InitStruct.Pin = GPIO_PIN_7;
+  // Shiftregister-Pins als Ausgänge initialisieren
+  // SDI = PA9, SFT = PA8, LAT = PB5
+  GPIO_InitStruct.Pin = SEG_SDI_Pin | SEG_SFT_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+  GPIO_InitStruct.Pin = SEG_LAT_Pin;
+  HAL_GPIO_Init(SEG_LAT_GPIO_Port, &GPIO_InitStruct);
 
   // Configure NVIC settings for EXTI1 interrupt
   HAL_NVIC_SetPriority(EXTI1_IRQn, 2, 0);       // Set priority level
