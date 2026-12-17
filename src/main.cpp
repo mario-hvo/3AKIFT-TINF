@@ -50,18 +50,35 @@ uint16_t Read_ADC_PA0(void) {
 }
 
 void app_task(void *pvParameters) {
-  uint16_t adc_raw = 0;
-  uint8_t A2_old_state = 1;
-  uint8_t A3_old_state = 1;
-  float filter_coeff = 0.020f;
-  TP_1O filter(filter_coeff);
-  for (;;) {
-      // dein bisheriger Code aus der while-Schleife hier rein
-      adc_raw = Read_ADC_PA0();
-      // ...
-      WriteIntToSegment(-42, 0);
-      vTaskDelay(pdMS_TO_TICKS(50));
-  }
+    uint16_t adc_raw = 0;
+    uint8_t A2_old_state = 1;
+    uint8_t A3_old_state = 1;
+    float filter_coeff = 0.020f;
+    TP_1O filter(filter_coeff);
+
+    for (;;) {
+        adc_raw = Read_ADC_PA0();
+        filter.calc(static_cast<float>(adc_raw));
+
+        if ((HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_4) == 0) && (A2_old_state == 1)) {
+            filter_coeff -= 0.010f;
+            filter.alpha(filter_coeff);
+            filter_coeff = filter.alpha();
+        }
+        if ((HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_0) == 0) && (A3_old_state == 1)) {
+            filter_coeff += 0.010f;
+            filter.alpha(filter_coeff);
+            filter_coeff = filter.alpha();
+        }
+
+        A2_old_state = HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_4);
+        A3_old_state = HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_0);
+
+        WriteIntToSegment(-42, 0);   // oder WriteFloatToSegment(filter.alpha());
+        // printf("%u,%d\n", adc_raw, static_cast<int>(filter.y));
+
+        vTaskDelay(pdMS_TO_TICKS(50));
+    }
 }
 
 int main(void)
