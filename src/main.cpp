@@ -3,7 +3,7 @@
 #include "stdio.h"
 #include "TP.hpp"
 #include "7Seg.h"                          // 7-Segment-Bibliothek einbinden
-#include "cmsis_os.h"
+// #include "cmsis_os.h"
 
 ADC_HandleTypeDef hadc1;                   // ADC1-Handle
 UART_HandleTypeDef huart2;                 // UART2-Handle (Virtual COM Port)
