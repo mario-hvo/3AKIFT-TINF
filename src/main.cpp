@@ -4,6 +4,8 @@
 #include "TP.hpp"
 #include "7Seg.h"                          // 7-Segment-Bibliothek einbinden
 // #include "cmsis_os.h"
+#include "FreeRTOS.h"
+#include "task.h"
 
 ADC_HandleTypeDef hadc1;                   // ADC1-Handle
 UART_HandleTypeDef huart2;                 // UART2-Handle (Virtual COM Port)
@@ -47,6 +49,21 @@ uint16_t Read_ADC_PA0(void) {
     return adc_val;
 }
 
+void app_task(void *pvParameters) {
+  uint16_t adc_raw = 0;
+  uint8_t A2_old_state = 1;
+  uint8_t A3_old_state = 1;
+  float filter_coeff = 0.020f;
+  TP_1O filter(filter_coeff);
+  for (;;) {
+      // dein bisheriger Code aus der while-Schleife hier rein
+      adc_raw = Read_ADC_PA0();
+      // ...
+      WriteIntToSegment(-42, 0);
+      vTaskDelay(pdMS_TO_TICKS(50));
+  }
+}
+
 int main(void)
 {
   HAL_Init();                              // HAL initialisieren
@@ -54,6 +71,9 @@ int main(void)
   MX_GPIO_Init();                          // GPIOs inkl. 7-Segment-Pins initialisieren
   MX_ADC1_Init();                          // ADC1 (PA0) initialisieren
   MX_USART2_UART_Init();                   // UART2 (921600 Baud) initialisieren
+
+  xTaskCreate(app_task, "app", 256, NULL, 1, NULL);
+  vTaskStartScheduler();
 
   uint16_t adc_raw = 0;                    // Aktueller ADC-Rohwert
   uint8_t A2_old_state = 1;                // Vorzustand Taster A2 (Aktiv-Low)
@@ -212,7 +232,7 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
   GPIO_InitStruct.Pin = SEG_LAT_Pin;       // 7-Segment LAT als Ausgang
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
