@@ -2,6 +2,9 @@
 #include "math.h"
 #include "stdio.h"
 #include "TP.hpp"
+#include "stm32f401xe.h"
+#include "stm32f4xx_hal_gpio.h"
+#include <cstdint>
 
 ADC_HandleTypeDef hadc1;
 UART_HandleTypeDef huart2;
@@ -48,6 +51,8 @@ int main(void)
   MX_USART2_UART_Init();
 
   uint16_t adc_raw = 0;
+  uint8_t A2_old_state = 1;
+  float filter_coeff = 0.2;
   float voltage = 0.0f;
   TP_1O filter(0.1); // alpha = 0.1
   float y_filt = 0.0f;
@@ -60,9 +65,17 @@ int main(void)
       filter.calc(static_cast<float>(adc_raw));
       voltage = (adc_raw / 4095.0f) * 3.3f;  // 12-bit Maximum: 2^12-1 = 4095, 3.3V=Uref
 
+
+
+      if ((HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_4) == 0) && A2_old_state == 1) {
+        printf("Key A2 pressed\n");
+        filter_coeff += 0.05;
+        filter.alpha(filter_coeff);
+      }
+      A2_old_state = HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_4);
+
       // Send raw ADC value and voltage in V via UART (compatible with Serial Studio / Python)
       printf("%u,%u\n", adc_raw, static_cast<int>(filter.y));
-
       HAL_Delay(5);
   }
 }
@@ -176,6 +189,12 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+  // init für Taster A2 (PA4)
+  GPIO_InitStruct.Pin = GPIO_PIN_4;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
   // Configure NVIC settings for EXTI1 interrupt
   HAL_NVIC_SetPriority(EXTI1_IRQn, 2, 0);       // Set priority level
